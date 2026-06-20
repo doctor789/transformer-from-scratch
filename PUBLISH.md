@@ -33,13 +33,25 @@ python build_slides.py                    # 音声版・動画用・字幕・チ
 
 ## ステップ1：スライドを動画(MP4)にする
 
-この環境には動画書き出しツールが無いため、**PowerPointの書き出し機能**を使います（タイミング設定済み）。
+**自動（推奨・PowerPoint不要）** … LibreOffice＋ffmpeg でスライドを画像化し、ナレーター写真と
+音声を合成してMP4を書き出します。
+
+```bash
+# 一度だけ：必要ツールを用意（winget の例。Mac は brew、Linux は apt 等で）
+winget install -e --id TheDocumentFoundation.LibreOffice
+winget install -e --id Gyan.FFmpeg
+pip install pymupdf pillow mutagen
+
+cd 教材/slides
+python make_video.py            # -> Transformer入門.mp4（1920x1080・ナレーター/音声入り）
+```
+
+音声をVOICEVOX等に差し替えた後は、`python build_slides.py` → `python make_video.py` の順で再実行すれば最終版が出ます。
+
+**手動（PowerPointがある場合）**
 
 1. `slides/Transformer入門_動画用.pptx` を PowerPoint で開く（各スライドはナレーション長で自動送りに設定済み）。
-2. **ファイル → エクスポート → ビデオの作成**。
-3. 画質は **フルHD (1080p)**、「**記録されたタイミングとナレーションを使用する**」を選択。
-4. **ビデオの作成** → `.mp4` で保存。
-   （Mac/Keynote等の場合や、自動化したい場合は本ファイル末尾の「補足」を参照）
+2. **ファイル → エクスポート → ビデオの作成** → **フルHD(1080p)** →「**記録されたタイミングとナレーションを使用する**」→ **ビデオの作成**。
 
 > `_動画用.pptx` は動画書き出し専用（自動送り）。講義で手送りしたいときは `_音声ナレーション版.pptx` を使ってください。
 
