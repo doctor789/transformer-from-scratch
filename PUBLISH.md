@@ -75,7 +75,7 @@ python make_video.py            # -> Transformer入門.mp4（1920x1080・ナレ�
 cd 教材
 # 1) GitHubで空のリポジトリを作る（例: transformer-from-scratch）
 # 2) リモートを登録して push
-git remote add origin https://github.com/YOUR-NAME/YOUR-REPO.git
+git remote add origin https://github.com/doctor789/transformer-from-scratch.git
 git branch -M main
 git push -u origin main
 ```
@@ -89,10 +89,10 @@ git push -u origin main
 ## ステップ4：ブラウザで“体験”できるようにする
 
 ### A. Google Colab（01〜07をブラウザ実行）
-1. `notebooks/体験ノートブック.ipynb` の `REPO_URL` を自分のリポジトリに変更してコミット＆push。
-2. Colab で **GitHub → リポジトリ → notebooks/体験ノートブック.ipynb** を開く。
+1. `notebooks/Transformer_hands_on.ipynb` の `REPO_URL` を自分のリポジトリに変更してコミット＆push。
+2. Colab で **GitHub → リポジトリ → notebooks/Transformer_hands_on.ipynb** を開く。
 3. README に「Open in Colab」バッジを貼っておくと視聴者がワンクリックで開けます：
-   `https://colab.research.google.com/github/YOUR-NAME/YOUR-REPO/blob/main/notebooks/体験ノートブック.ipynb`
+   `https://colab.research.google.com/github/doctor789/transformer-from-scratch/blob/main/notebooks/Transformer_hands_on.ipynb`
 
 ### B. Hugging Face Space（自作GPTでその場で生成）
 `app/README.md` の手順どおり、`app/` ＋ `code/model.py` ＋ `code/model_dazai.pt` を Space にアップロードすると、

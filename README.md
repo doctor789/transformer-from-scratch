@@ -8,7 +8,7 @@ PyTorch で実際に学習・生成 → **ChatGPT風に対話**」という流�
 ## ▶ 体験する（視聴者向けの入口）
 
 - **動画で見る（YouTube）**：（公開後にURLを記入）
-- **ブラウザで実行（Colab・インストール不要）**：[`notebooks/体験ノートブック.ipynb`](notebooks/体験ノートブック.ipynb)
+- **ブラウザで実行（Colab・インストール不要）**：[`notebooks/Transformer_hands_on.ipynb`](notebooks/Transformer_hands_on.ipynb)
 - **その場で文章生成（Hugging Face Space）**：[`app/`](app/)（公開後にURLを記入）
 - **ローカルで動かす**：下の「セットアップ」→「実行例」。`code/` を上から順に実行。
 - **公開のしかた（動画化・YouTube・GitHub・Colab・Space の手順）**：➡ **[PUBLISH.md](PUBLISH.md)**

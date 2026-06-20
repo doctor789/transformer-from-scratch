@@ -5,10 +5,10 @@ ChatGPTの土台になっている「Transformer」を、数式 → NumPy実装 
 ChatGPT風の対話まで、文字レベルの小さなGPTを一から作りながら解説します（学部中級向け）。
 
 ▼ 自分で動かす（コード一式・無料）
-GitHub: https://github.com/YOUR-NAME/YOUR-REPO
+GitHub: https://github.com/doctor789/transformer-from-scratch
 
 ▼ ブラウザだけで体験（インストール不要）
-・Colabで01〜07を実行: https://colab.research.google.com/github/YOUR-NAME/YOUR-REPO/blob/main/notebooks/体験ノートブック.ipynb
+・Colabで01〜07を実行: https://colab.research.google.com/github/doctor789/transformer-from-scratch/blob/main/notebooks/Transformer_hands_on.ipynb
 ・自作GPTで文章生成: https://huggingface.co/spaces/YOUR-NAME/YOUR-SPACE
 
 ▼ 章立て（チャプター）
