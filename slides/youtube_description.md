@@ -18,7 +18,7 @@ GitHub: https://github.com/YOUR-NAME/YOUR-REPO
 01 トークナイザ / 02 Self-Attention / 03 Transformer / 04 学習 / 05 可視化 / 06 本格生成 / 07 対話
 
 ▼ クレジット
-・ナレーション音声: VOICEVOX:（話者名をここに）  https://voicevox.hiroshiba.jp/
+・ナレーション音声: VOICEVOX:四国めたん  https://voicevox.hiroshiba.jp/
 ・題材データ: 青空文庫（太宰治作品・パブリックドメイン）
 ・ナレーター画像: AI生成（実在しない人物）
 ・コードライセンス: MIT
