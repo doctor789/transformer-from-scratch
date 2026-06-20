@@ -9,7 +9,7 @@ GitHub: https://github.com/doctor789/transformer-from-scratch
 
 ▼ ブラウザだけで体験（インストール不要）
 ・Colabで01〜07を実行: https://colab.research.google.com/github/doctor789/transformer-from-scratch/blob/main/notebooks/Transformer_hands_on.ipynb
-・自作GPTで文章生成: https://huggingface.co/spaces/YOUR-NAME/YOUR-SPACE
+・自作GPTで文章生成: https://huggingface.co/spaces/tennispro/dazai-gpt
 
 ▼ 章立て（チャプター）
 ↓ slides/youtube_chapters.txt の中身をここに貼り付けてください（先頭が 0:00）
