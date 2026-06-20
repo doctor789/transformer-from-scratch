@@ -18,3 +18,6 @@ slides/Transformer入門_動画用.pptx
 # 書き出した動画・一時ファイル
 *.mp4
 _*_src.jpg
+
+# slides 配下の一時/スクラッチ（_narrator.png 等の audio/ 配下は対象外）
+slides/_*
