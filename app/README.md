@@ -15,14 +15,16 @@ license: mit
 文字レベルの小さな GPT を太宰治作品で学習したモデルで、書き出しの続きを生成します。
 教材「Transformerを一から作る」のフィナーレ体験版です。
 
-## Hugging Face Space への置き方
+## Hugging Face Space への置き方（とても簡単）
 
-1. https://huggingface.co/new-space で Space を新規作成（**SDK = Gradio**）。
-2. この `app/` の中身（`app.py` / `requirements.txt` / この `README.md`）を Space にアップロード。
-3. さらに教材の `code/model.py` と `code/model_dazai.pt` を **同じ Space の直下** にアップロード。
-4. 自動でビルド・起動します（無料CPUでOK）。完成したURLを動画の説明欄に貼れば、視聴者がその場で体験できます。
+`app.py` が `model.py` と学習済みモデルを **GitHubから自動取得**するので、置くのは小さい2ファイルだけ。
 
-> `model_dazai.pt` は教材の `code/` で `python 06_generation.py` を一度実行すると作られます（同梱されていればそのまま使えます）。
+1. https://huggingface.co/new-space で Space を新規作成（**SDK = Gradio**、Hardware = CPU basic 無料、Public）。
+2. **`app.py`** と **`requirements.txt`** の2つだけをアップロード（README は作成時に自動生成される）。
+3. 自動でビルド・起動します。初回は GitHub からモデル(約10MB)を取得するため少し待ちます。
+4. 完成したURLを動画の説明欄に貼れば、視聴者がその場で文章生成を体験できます。
+
+> モデルの取得元は `app.py` 内の `RAW`（`doctor789/transformer-from-scratch`）。リポジトリを変えたらここも変更。
 
 ## ローカルで試す
 

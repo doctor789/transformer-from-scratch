@@ -2,44 +2,48 @@
 """
 app.py ―― 自作GPT 太宰治ジェネレータ（Hugging Face Space / Gradio）
 ====================================================================
-06 で学習した model_dazai.pt を読み込み、書き出しの続きを生成する体験デモ。
-視聴者がブラウザだけで「次の1文字予測で文章が作られる」のを体験できる。
+06で学習した model_dazai.pt で、書き出しの続きを生成する体験デモ。
+model.py と model_dazai.pt は、ローカルに無ければ GitHub の公開リポジトリから
+自動ダウンロードする。だから Space には app.py と requirements.txt を置くだけでよい。
 
-Space に置くときは、このフォルダに code/model.py と code/model_dazai.pt を一緒に入れる
-（README 参照）。ローカルでは ../code から自動で探す。
     pip install -r requirements.txt
     python app.py
 """
 import os
 import sys
+import urllib.request
 
 import torch
 import gradio as gr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for _cand in (HERE, os.path.join(HERE, "..", "code")):
-    if os.path.exists(os.path.join(_cand, "model.py")):
-        sys.path.insert(0, _cand)
-        break
+RAW = "https://raw.githubusercontent.com/doctor789/transformer-from-scratch/main/code"
+
+
+def ensure(name):
+    """ローカル(app/ か ../code/)にあればそれを、無ければGitHubから取得して返す。"""
+    for cand in (os.path.join(HERE, name), os.path.join(HERE, "..", "code", name)):
+        if os.path.exists(cand):
+            return cand
+    dst = os.path.join(HERE, name)
+    print(f"downloading {name} from GitHub ...")
+    urllib.request.urlretrieve(f"{RAW}/{name}", dst)
+    return dst
+
+
+# GPTクラス（model.py）と学習済み重み（model_dazai.pt）を用意
+model_py = ensure("model.py")
+sys.path.insert(0, os.path.dirname(os.path.abspath(model_py)))
 from model import GPT
 
-CKPT = None
-for _cand in (os.path.join(HERE, "model_dazai.pt"),
-              os.path.join(HERE, "..", "code", "model_dazai.pt")):
-    if os.path.exists(_cand):
-        CKPT = _cand
-        break
-if CKPT is None:
-    raise SystemExit("model_dazai.pt が見つかりません。code/ で 06_generation.py を実行して作成してください。")
-
-ck = torch.load(CKPT, map_location="cpu", weights_only=False)
-chars = ck["chars"]
+ckpt = torch.load(ensure("model_dazai.pt"), map_location="cpu", weights_only=False)
+chars = ckpt["chars"]
 stoi = {c: i for i, c in enumerate(chars)}
 itos = {i: c for i, c in enumerate(chars)}
 # 06_generation.py と同じハイパーパラメータ
 model = GPT(vocab_size=len(chars), block_size=128, d_model=192, n_heads=6,
             n_layers=4, d_ff=768, dropout=0.0)
-model.load_state_dict(ck["model"])
+model.load_state_dict(ckpt["model"])
 model.eval()
 
 
