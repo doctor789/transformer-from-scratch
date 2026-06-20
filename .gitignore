@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+
+# 旧スライド（OneDriveのオンデマンド・プレースホルダ。配布不要）
+slides/Transformer入門.pptx
+
+# 音声と音声入りスライド（edge-tts/VOICEVOXで各自ローカル生成。公開リポジトリには含めない）
+slides/audio/*.mp3
+slides/audio/*.wav
+slides/Transformer入門_音声ナレーション版.pptx
+slides/Transformer入門_動画用.pptx
+
+# 書き出した動画・一時ファイル
+*.mp4
+_*_src.jpg

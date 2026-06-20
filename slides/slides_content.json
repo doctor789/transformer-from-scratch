@@ -1,0 +1,421 @@
+[
+ {
+  "num": "1",
+  "title": "文字レベル・トークナイザ",
+  "sub": "文字を整数IDに変換する最小の対応表を作る",
+  "codeLines": [
+   "class CharTokenizer:",
+   "  def __init__(self, text):",
+   "    chars = sorted(set(text))",
+   "    self.vocab_size = len(chars)",
+   "    self.stoi = {ch:i for i,ch in enumerate(chars)}",
+   "    self.itos = {i:ch for i,ch in enumerate(chars)}",
+   "",
+   "  def encode(self, s):",
+   "    return [self.stoi[ch] for ch in s]",
+   "",
+   "  def decode(self, ids):",
+   "    return \"\".join(self.itos[i] for i in ids)"
+  ],
+  "codeNotes": [
+   {
+    "h": "語彙を作る",
+    "t": "set(text)で重複を消しsortedで整列。文字集合が語彙になる"
+   },
+   {
+    "h": "双方向の辞書",
+    "t": "stoiは文字→ID、itosはID→文字。enumerateで番号を割当てる"
+   },
+   {
+    "h": "符号化と復号",
+    "t": "encodeは文字を引いてID列に、decodeはID列を文字に戻す"
+   }
+  ],
+  "termLines": [
+   "総文字数 : 9,881",
+   "語彙サイズ(ユニーク文字数): 816",
+   "語彙の一部: ['\\n','―','、','。','々','「','」',",
+   "encode('メロスは激怒した')",
+   " = [94, 99, 84, 47, 527, 360, 24, 32]",
+   "decode([94, 99, 84, 47, 527, 360, 24, 32])",
+   " = 'メロスは激怒した'"
+  ],
+  "resultNotes": [
+   {
+    "h": "語彙816の意味",
+    "t": "9881文字の本文に現れた異なり文字が816種。これが扱える文字の全種類"
+   },
+   {
+    "h": "ID列の対応",
+    "t": "8文字の入力が8個のIDに対応。メ=94など1文字が必ず1整数になる"
+   },
+   {
+    "h": "往復で不変",
+    "t": "encode結果をdecodeすると元の文へ完全復元。情報の欠落がない可逆変換"
+   }
+  ],
+  "deep": "言語モデルは文字を直接読めず、まず世界を整数の列に翻訳する。"
+ },
+ {
+  "num": "2",
+  "title": "Self-Attentionの核心",
+  "sub": "softmax(QKᵀ/√d)V と因果マスク・Multi-Headを実装で読む",
+  "codeLines": [
+   "def scaled_dot_product_attention(Q, K, V, mask=None):",
+   "  d = Q.shape[-1]",
+   "  scores = Q @ K.T / np.sqrt(d)",
+   "  if mask is not None:",
+   "    scores = np.where(mask, -1e9, scores)",
+   "  weights = softmax(scores, axis=-1)",
+   "  out = weights @ V",
+   "  return out, weights",
+   "",
+   "def causal_mask(T):",
+   "  return np.triu(np.ones((T,T),dtype=bool), k=1)"
+  ],
+  "codeNotes": [
+   {
+    "h": "類似度を測る",
+    "t": "Q@K.Tで各位置の相性を計算し√dで割って安定化"
+   },
+   {
+    "h": "未来を隠す",
+    "t": "上三角をTrueにし-1e9を入れsoftmaxで0にする"
+   },
+   {
+    "h": "重み付け和",
+    "t": "weightsで正規化しVを混ぜ新表現outを得る"
+   }
+  ],
+  "termLines": [
+   "注意の重み weights (行=注目する側, 列=注目される側):",
+   "[[1.   0.   0.   0.  ]",
+   " [0.66 0.34 0.   0.  ]",
+   " [0.01 0.01 0.99 0.  ]",
+   " [0.07 0.02 0.02 0.9 ]]",
+   "入力 X の形  : (4, 8)",
+   "出力 out の形: (4, 8)  (入力と同じ形に戻る)",
+   "ヘッド数: 4, 各ヘッドの次元: 2"
+  ],
+  "resultNotes": [
+   {
+    "h": "行和は1",
+    "t": "各行はsoftmax出力で合計1.0。注目先への配分比率を表す"
+   },
+   {
+    "h": "右上が0",
+    "t": "因果マスクで未来列が0。位置0は自分しか見えず1.0になる"
+   },
+   {
+    "h": "形は不変",
+    "t": "(4,8)入力が(4,8)出力。4ヘッド×2次元=8を連結し復元"
+   }
+  ],
+  "deep": "注意とは「誰をどれだけ見るか」の重み付き平均であり積み重ねられる。"
+ },
+ {
+  "title": "順伝播でlogitsを出す",
+  "sub": "埋め込み→ブロック×N→語彙スコア、未学習で確かめる",
+  "num": "3",
+  "codeLines": [
+   "def forward(self, ids):",
+   "  T = len(ids)",
+   "  mask = causal_mask(T)",
+   "  x = self.tok_emb[ids] + self.pos_emb[:T]",
+   "  for p in self.layers:",
+   "    a = self._mha(layer_norm(x,p[\"ln1_g\"],p[\"ln1_b\"]),p,mask)",
+   "    x = x + a",
+   "    h = layer_norm(x,p[\"ln2_g\"],p[\"ln2_b\"])",
+   "    h = gelu(h@p[\"W1\"]+p[\"b1\"])@p[\"W2\"]+p[\"b2\"]",
+   "    x = x + h",
+   "  x = layer_norm(x,self.lnf_g,self.lnf_b)",
+   "  logits = x @ self.head",
+   "  return logits"
+  ],
+  "codeNotes": [
+   {
+    "h": "入力を作る",
+    "t": "文字IDの埋め込みに位置埋め込みを足し初期ベクトルxにする"
+   },
+   {
+    "h": "ブロック反復",
+    "t": "正規化→注意→残差、正規化→FF→残差をN層繰り返す"
+   },
+   {
+    "h": "logits化",
+    "t": "最終正規化後にhead行列を掛け語彙分のスコアを出す"
+   }
+  ],
+  "termLines": [
+   "語彙サイズ: 816,  層数: 2,  次元: 32",
+   "入力 'メロスは' -> ID [94, 99, 84, 47]",
+   "出力 logits の形: (4, 816)  = (系列長, 語彙サイズ)",
+   "'メロスは' の次に来る文字 上位5（未学習＝デタラメ）:",
+   "   '眠' 0.002 / '磔' 0.002 / '途' 0.002",
+   "   '縛' 0.002 / '水' 0.002"
+  ],
+  "resultNotes": [
+   {
+    "h": "形が全て",
+    "t": "4文字入力が(4,816)に。各位置で次の816字へのスコアを出す"
+   },
+   {
+    "h": "確率0.002",
+    "t": "816字へほぼ均等配分。1/816≒0.0012付近で予測が無根拠な証拠"
+   },
+   {
+    "h": "デタラメの訳",
+    "t": "重みがランダム初期化のまま未学習。文脈と無関係な字が並ぶ"
+   }
+  ],
+  "deep": "学習前でも骨格は完成。意味は重みに宿り、04で初めて獲得される。"
+ },
+ {
+  "num": "4",
+  "title": "メロスでGPTを学習",
+  "sub": "次の1文字を当てる課題で損失を下げ、文体を獲得する",
+  "codeLines": [
+   "def get_batch(data):",
+   "  ix = torch.randint(len(data)-BLOCK_SIZE-1,",
+   "                     (BATCH_SIZE,))",
+   "  x = torch.stack([data[i:i+BLOCK_SIZE]...])",
+   "  y = torch.stack([data[i+1:i+1+BLOCK_SIZE]...])",
+   "  return x.to(DEVICE), y.to(DEVICE)",
+   "",
+   "optimizer = torch.optim.AdamW(...,lr=LR)",
+   "for it in range(MAX_ITERS+1):",
+   "  x, y = get_batch(train_data)",
+   "  _, loss = model(x, y)   # 交差エントロピー",
+   "  optimizer.zero_grad(); loss.backward()",
+   "  optimizer.step()"
+  ],
+  "codeNotes": [
+   {
+    "h": "1文字ずらし",
+    "t": "yはxを1つ後ろにずらした列。各位置で次の文字が正解"
+   },
+   {
+    "h": "損失を計算",
+    "t": "modelがlogitsと正解yの交差エントロピー損失を返す"
+   },
+   {
+    "h": "更新3点セット",
+    "t": "勾配ゼロ化→逆伝播→AdamWで重み更新を反復"
+   }
+  ],
+  "termLines": [
+   "デバイス: cuda  語彙サイズ: 816  パラメータ数: 259,440",
+   "学習データ: 8,892文字  検証データ: 989文字",
+   "=== 学習開始 ===",
+   "  step    0 | loss 6.8763",
+   "  step  400 | loss 1.6979",
+   "  step  800 | loss 0.6333",
+   "  step 1200 | loss 0.4022",
+   "  step 1600 | loss 0.3081",
+   "  step 2000 | loss 0.2837",
+   "=== 学習後の文章生成 ===",
+   "メロスは笑って来まった。「待っているの",
+   "だろう。ありがとう、セリヌンティウス。…」"
+  ],
+  "resultNotes": [
+   {
+    "h": "初期lossの意味",
+    "t": "6.88は未学習で全816文字をほぼ等確率に当てた値。ln(816)≒6.70が目安"
+   },
+   {
+    "h": "lossの急落",
+    "t": "6.88→0.28へ低下。次の1文字をほぼ正しく予測できる状態まで学習が進んだ"
+   },
+   {
+    "h": "文体の獲得",
+    "t": "口調・固有名詞・鉤括弧を真似た文を生成。文字単位でも文体を学べる"
+   }
+  ],
+  "deep": "次の1語を当て続ける学習が、ChatGPTの言語能力の正体である。"
+ },
+ {
+  "num": "5",
+  "title": "注意の重みを目で見る",
+  "sub": "毎回ランダム問題で暗記を封じ、注目先を可視化する",
+  "codeLines": [
+   "KEYS=\"abcdef\"; VALS=\"0123456789\"",
+   "def make_example():",
+   "  keys=random.sample(KEYS,N_PAIRS)",
+   "  vals=[random.choice(VALS) for _ in ..]",
+   "  body=\",\".join(f\"{k}{v}\" ...)",
+   "  qi=random.randrange(N_PAIRS)",
+   "  return f\"{body};{keys[qi]}{vals[qi]}\"",
+   "# 最終層・全ヘッド平均の注意重み",
+   "attn=model.blocks[-1].attn.last_attn[0].mean(0)",
+   "weights=attn[pos].tolist()  # pos=質問位置",
+   "for i,ch in enumerate(s[:-1]):",
+   "  bar=\"#\"*int(round(weights[i]*40))"
+  ],
+  "codeNotes": [
+   {
+    "h": "毎回新問題",
+    "t": "キーと値をrandomで作り直し同じ問題は二度と出さない"
+   },
+   {
+    "h": "重みを保存",
+    "t": "save_attnでsoftmax後の注意行列をlast_attnに記録"
+   },
+   {
+    "h": "注目先抽出",
+    "t": "質問位置posの行を取り出し各文字への重みを棒で表示"
+   }
+  ],
+  "termLines": [
+   "デバイス: cuda  パラメータ数: 103,314",
+   "課題: 連想記憶（キー→バリュー検索）",
+   "=== 学習中（毎回ランダム問題で訓練）===",
+   "  step   0 | loss 2.983 | 未知正答率   4.2%",
+   "  step 300 | loss 1.305 | 未知正答率  34.0%",
+   "  step 600 | loss 1.155 | 未知正答率  99.6%",
+   "  step 750 | loss 1.132 | 未知正答率 100.0%",
+   "=== Attentionの可視化（最終層・ヘッド平均）===",
+   "問題: a7,d4,c7,f1;a  (正解=7 / 答え=7)",
+   "  [1] '7' 0.46 ##################  ← 注目!",
+   "  [10]'1' 0.27 ###########"
+  ],
+  "resultNotes": [
+   {
+    "h": "暗記は不可能",
+    "t": "問題は毎回新規生成。学習で見ていない問題にも正答するので丸暗記ではない"
+   },
+   {
+    "h": "急な立ち上がり",
+    "t": "step600で99.6%へ跳ね上がる。検索の仕組みを掴んだ瞬間で750で100%到達"
+   },
+   {
+    "h": "答えに注目",
+    "t": "質問aの値7（位置1）に0.46と最大の重み。一致キーの値を正しく取り出している"
+   }
+  ],
+  "deep": "Q（問い）がK（見出し）に一致しV（中身）を引く。これが注意の正体。"
+ },
+ {
+  "title": "育つ生成文と保存モデル",
+  "num": "6",
+  "sub": "太宰治の複数作品で大きめGPTを学習し本格生成",
+  "codeLines": [
+   "BLOCK_SIZE=128; D_MODEL=192",
+   "N_HEADS=6; N_LAYERS=4; D_FF=768",
+   "MAX_ITERS=4000; LR=3e-3",
+   "…",
+   "for it in range(1, MAX_ITERS+1):",
+   "  x,y = get_batch(train_data)",
+   "  _,loss = model(x,y)",
+   "  loss.backward(); optimizer.step()",
+   "torch.save({'model':model.state_dict(),",
+   "  'chars':chars}, CKPT)",
+   "ckpt = torch.load(CKPT)",
+   "model.load_state_dict(ckpt['model'])"
+  ],
+  "codeNotes": [
+   {
+    "h": "大きめ設定",
+    "t": "192次元4層6ヘッド、文脈128字。04より大型のGPT"
+   },
+   {
+    "h": "学習ループ",
+    "t": "次の1字予測の誤差で4000回重みを更新する"
+   },
+   {
+    "h": "保存と復元",
+    "t": "重みとchars表をptに保存し再学習なしで生成"
+   }
+  ],
+  "termLines": [
+   "設定: d_model=192, n_layers=4,",
+   "  n_heads=6, block=128",
+   "■「メロスは」に続けて:",
+   " メロスは、友に一切の事情を語った。セリ",
+   " ヌンティウスは無言で首肯き、メロスをひ",
+   " しと抱きしめた。…初夏、満天の星である。",
+   "■「その夜、」に続けて:",
+   " その夜、一睡もせぬばかりである。メロス",
+   " は、また、汽車の速度にうながされた。…",
+   "（学習前=でたらめ→途中=かな主体",
+   "  →学習後=文の断片）"
+  ],
+  "resultNotes": [
+   {
+    "h": "固有名詞が連結",
+    "t": "セリヌンティウス等を正しく綴り、語の塊を学んだ証拠"
+   },
+   {
+    "h": "助詞と句読点",
+    "t": "は・を・、。の位置が自然で、文法的な並びを習得した"
+   },
+   {
+    "h": "意味は未習得",
+    "t": "文の断片止まりで文脈は破綻。データと規模が小さいため"
+   }
+  ],
+  "deep": "次の1字を当て続けるだけで文字→語→文法が自ら育つ。これがGPTの原理。"
+ },
+ {
+  "num": "7",
+  "title": "自作GPTをChatGPT風に",
+  "sub": "対話フォーマットと対話ループ。中身は同じGPT",
+  "codeLines": [
+   "USER, BOT, END = \"▶\", \"◀\", \"■\"",
+   "",
+   "@torch.no_grad()",
+   "def reply(model, stoi, itos, user_text, ...):",
+   "  prompt = USER + user_text + BOT",
+   "  ids = [stoi[c] for c in prompt]",
+   "  idx = torch.tensor([ids], ...)",
+   "  for _ in range(max_new):",
+   "    logits, _ = model(idx[:, -BLOCK_SIZE:])",
+   "    next_id = torch.multinomial(probs, 1)",
+   "    ch = itos[next_id.item()]",
+   "    if ch in (END, USER): break",
+   "    out_chars.append(ch)"
+  ],
+  "codeNotes": [
+   {
+    "h": "三つの目印",
+    "t": "▶で発言開始、◀でAIの番、■で会話終了を示す"
+   },
+   {
+    "h": "返事の作り方",
+    "t": "▶入力◀をモデルに渡し続きを1字ずつ生成"
+   },
+   {
+    "h": "停止条件",
+    "t": "■か▶が出たら打ち切り、それが返事になる"
+   }
+  ],
+  "termLines": [
+   "デバイス: cuda 語彙サイズ: 82",
+   "パラメータ数: 356,146",
+   "=== 学習中 ===",
+   "  step    0 | loss 4.5983",
+   "  step  500 | loss 0.1160",
+   "  step 1000 | loss 0.0918",
+   "  step 2000 | loss 0.0886",
+   "=== デモ（自動）===",
+   "あなた: こんにちは",
+   "AI : こんにちは！…がんばりましょう。",
+   "あなた: つかれた",
+   "AI : むりせず ゆっくり やすんで…"
+  ],
+  "resultNotes": [
+   {
+    "h": "lossの急落",
+    "t": "4.59→0.08。対話データの次字をほぼ暗記し再現できる状態"
+   },
+   {
+    "h": "▶◀で役割分担",
+    "t": "▶入力◀の後をAI担当と学習。だから質問に応答が返る"
+   },
+   {
+    "h": "規模だけが違い",
+    "t": "35万パラの極小GPT。骨組みはChatGPTと同一構造"
+   }
+  ],
+  "deep": "ChatGPTも本質は同じ。次字予測＋対話形式＋ループ、違いは規模だけ。"
+ }
+]
